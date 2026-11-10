@@ -1,0 +1,11 @@
+# Datasets (downloaded by code, ~170 MB) - keep only the folder READMEs
+data/raw/*
+data/processed/*
+!data/raw/README.md
+!data/processed/README.md
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
