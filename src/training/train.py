@@ -12,7 +12,7 @@ import json
 import time
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 
 def train_one_epoch(model, loader, criterion, optimizer, device):
