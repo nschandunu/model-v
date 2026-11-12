@@ -9,3 +9,7 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
+# Model weights (large binary files) - share through Google Drive, never Git
+*.pt
+outputs/checkpoints/*
+!outputs/checkpoints/README.md
