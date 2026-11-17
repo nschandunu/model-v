@@ -13,3 +13,5 @@ __pycache__/
 *.pt
 outputs/checkpoints/*
 !outputs/checkpoints/README.md
+
+.DS_Store
