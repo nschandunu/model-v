@@ -66,6 +66,7 @@ class CNN(nn.Module):
         # 3x3 filters with padding=1 keep the height and width unchanged
         self.conv1 = nn.Conv2d(3, c1, kernel_size=3, padding=1)    # trainable layer 1: 32x32 stays 32x32
         self.conv2 = nn.Conv2d(c1, c2, kernel_size=3, padding=1)   # trainable layer 2: 16x16 stays 16x16
+        self.pool = nn.MaxPool2d(kernel_size=2)                    # keeps the max of each 2x2 block: halves H and W
 
 
 def count_parameters(model: nn.Module) -> int:
