@@ -63,6 +63,9 @@ class CNN(nn.Module):
     def __init__(self, c1: int = 32, c2: int = 64, num_classes: int = 10):
         super().__init__()
 
+        # 3x3 filters with padding=1 keep the height and width unchanged
+        self.conv1 = nn.Conv2d(3, c1, kernel_size=3, padding=1)    # trainable layer 1: 32x32 stays 32x32
+
 
 def count_parameters(model: nn.Module) -> int:
     """Returns the total no.of trainable parameters"""
