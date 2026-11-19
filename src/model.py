@@ -68,6 +68,7 @@ class CNN(nn.Module):
         self.conv2 = nn.Conv2d(c1, c2, kernel_size=3, padding=1)   # trainable layer 2: 16x16 stays 16x16
         self.pool = nn.MaxPool2d(kernel_size=2)                    # keeps the max of each 2x2 block: halves H and W
         self.relu = nn.ReLU()
+        self.flatten = nn.Flatten()
 
 
 def count_parameters(model: nn.Module) -> int:
