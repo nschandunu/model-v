@@ -43,6 +43,11 @@ class MLP(nn.Module):
         return self.fc3(x)
 
 
+class CNN(nn.Module):
+    def __init__(self, c1: int = 32, c2: int = 64, num_classes: int = 10):
+        super().__init__()
+
+
 def count_parameters(model: nn.Module) -> int:
     """Returns the total no.of trainable parameters"""
     return sum(
