@@ -3,6 +3,7 @@ model.py - the models and parameter helpers shared by every exercise
 
 What this file gives the team:
     MLP                  Exercise 1 baseline, three Linear layers (owner: Member B)
+    CNN                  Exercise 2 baseline, two Conv2d + one Linear (owner: Member A)
     count_parameters()   total number of trainable parameters in a model
     parameter_table()    (name, shape, count) for every trainable tensor
 
@@ -44,6 +45,21 @@ class MLP(nn.Module):
 
 
 class CNN(nn.Module):
+    """Three-layer CNN baseline for Exercise 2.
+
+    Input [B, 3, 32, 32] -> conv1 -> ReLU -> pool -> conv2 -> ReLU -> pool
+    -> flatten -> fc -> logits [B, num_classes].
+
+    Trainable layers: conv1, conv2, fc (two Conv2d + one Linear).
+    ReLU, MaxPool and Flatten have no weights, so they are not trainable layers.
+    Returns raw logits (no softmax), like the MLP, because CrossEntropyLoss
+    applies log-softmax itself.
+
+    c1 and c2 are the number of filters in conv1 and conv2. The defaults
+    (32, 64) are the agreed baseline with 60,362 trainable parameters;
+    Exercise 4 passes other widths.
+    """
+
     def __init__(self, c1: int = 32, c2: int = 64, num_classes: int = 10):
         super().__init__()
 
