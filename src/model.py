@@ -73,10 +73,10 @@ class CNN(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Returns raw class scores [B, num_classes] for a batch of images [B, 3, 32, 32]"""
-        x = self.pool(self.relu(self.conv1(x)))
-        x = self.pool(self.relu(self.conv2(x)))
-        x = self.flatten(x)
-        return self.fc(x)
+        x = self.pool(self.relu(self.conv1(x)))    # [B, c1, 32, 32] -> [B, c1, 16, 16]
+        x = self.pool(self.relu(self.conv2(x)))    # [B, c2, 16, 16] -> [B, c2, 8, 8]
+        x = self.flatten(x)                        # [B, c2 * 8 * 8]  (4,096 at the default c2=64)
+        return self.fc(x)                          # [B, num_classes]
 
 
 def count_parameters(model: nn.Module) -> int:
