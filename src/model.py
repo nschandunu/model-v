@@ -71,6 +71,13 @@ class CNN(nn.Module):
         self.flatten = nn.Flatten()
         self.fc = nn.Linear(c2 * 8 * 8, num_classes)               # trainable layer 3: two poolings, 32 -> 16 -> 8
 
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        """Returns raw class scores [B, num_classes] for a batch of images [B, 3, 32, 32]"""
+        x = self.pool(self.relu(self.conv1(x)))
+        x = self.pool(self.relu(self.conv2(x)))
+        x = self.flatten(x)
+        return self.fc(x)
+
 
 def count_parameters(model: nn.Module) -> int:
     """Returns the total no.of trainable parameters"""
