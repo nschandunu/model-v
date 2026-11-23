@@ -1,0 +1,16 @@
+# Python 3.11
+# Install: pip install -r requirements.txt
+
+# Core
+torch==2.15.0
+torchvision==0.29.2
+numpy==2.4.6
+
+# Plots and metrics
+matplotlib==3.11.2
+scikit-learn==1.9.1
+
+# Notebooks
+jupyterlab==4.6.6
+notebook==7.6.5
+ipykernel==7.4.0
