@@ -4,6 +4,7 @@ model.py - the models and parameter helpers shared by every exercise
 What this file gives the team:
     MLP                  Exercise 1 baseline, three Linear layers (owner: Member B)
     CNN                  Exercise 2 baseline, two Conv2d + one Linear (owner: Member A)
+    CNNDropout           Exercise 3, the CNN with dropout before fc (owner: Member A)
     count_parameters()   total number of trainable parameters in a model
     parameter_table()    (name, shape, count) for every trainable tensor
 
