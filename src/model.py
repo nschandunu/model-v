@@ -4,6 +4,7 @@ model.py - the models and parameter helpers shared by every exercise
 What this file gives the team:
     MLP                  Exercise 1 baseline, three Linear layers (owner: Member B)
     CNN                  Exercise 2 baseline, two Conv2d + one Linear (owner: Member A)
+    CNNDropout           Exercise 3, the CNN with dropout before fc (owner: Member A)
     count_parameters()   total number of trainable parameters in a model
     parameter_table()    (name, shape, count) for every trainable tensor
 
@@ -77,6 +78,24 @@ class CNN(nn.Module):
         x = self.pool(self.relu(self.conv2(x)))    # [B, c2, 16, 16] -> [B, c2, 8, 8]
         x = self.flatten(x)                        # [B, c2 * 8 * 8]  (4,096 at the default c2=64)
         return self.fc(x)                          # [B, num_classes]
+
+
+class CNNDropout(CNN):
+    """Exercise 2 CNN + dropout between flatten and fc (Exercise 3, owner: Member A).
+
+    Same three trainable layers and same 60,362 parameters (dropout has no weights).
+    Dropout is active in model.train() and switched off by model.eval().
+    """
+
+    def __init__(self, c1: int = 32, c2: int = 64, num_classes: int = 10, p: float = 0.5):
+        super().__init__(c1, c2, num_classes)
+        self.dropout = nn.Dropout(p)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = self.pool(self.relu(self.conv1(x)))    # [B, 32, 16, 16]
+        x = self.pool(self.relu(self.conv2(x)))    # [B, 64, 8, 8]
+        x = self.dropout(self.flatten(x))          # zero a fraction p of the 4,096 features while training
+        return self.fc(x)                          # [B, 10] logits
 
 
 def count_parameters(model: nn.Module) -> int:
