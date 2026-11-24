@@ -4,6 +4,7 @@ experiments.py - fair Exercise 3 runs and the single test evaluation (owner: Mem
 What this file gives the team:
     load_ex2_config()   the Exercise 2 settings every Exercise 3 run must reuse
     run_experiment()    trains one model under identical conditions and saves its history
+    evaluate_model()    accuracy and loss on any loader, in eval mode (dropout off)
 
 Every run uses the same seed, so every model starts from the same initial weights
 and sees the training batches in the same order. Only the model or the training
@@ -13,8 +14,10 @@ images change between runs.
 import json
 import os
 
+from torch import nn
+
 from src.model import count_parameters
-from src.training.train import save_history, train_model
+from src.training.train import evaluate_epoch, save_history, train_model
 from src.utils.helpers import get_device, set_seed
 
 
@@ -42,4 +45,11 @@ def run_experiment(name, make_model, train_loader, val_loader, cfg, root="../.."
                 params=count_parameters(model), device=str(device))
     save_history(hist, f"{root}/outputs/metrics/ex3/history_{name}.json")
     return hist
+
+
+def evaluate_model(model, loader, device):
+    """Accuracy and mean loss in eval mode. Reuses evaluate_epoch() from Exercise 1,
+    which calls model.eval() (dropout off) and runs under torch.no_grad()."""
+    loss, acc = evaluate_epoch(model, loader, nn.CrossEntropyLoss(), device)
+    return {"accuracy": acc, "loss": loss}
 
