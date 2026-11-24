@@ -1,0 +1,5 @@
+model,run,train_pct,val_pct,test_pct,gap_pp,test_vs_baseline,test_loss,best_epoch,s_per_epoch,params
+Baseline,baseline,80.74,71.84,70.49,10.25,0.00,0.8692,7,17.2,60362
+Dropout,dropout_p050,83.22,74.70,74.85,8.37,4.36,0.7346,19,20.3,60362
+Augmentation,aug_light_rerun,76.18,74.10,74.38,1.80,3.89,0.7463,20,19.6,60362
+Dropout + aug,combined,73.94,72.48,72.85,1.09,2.36,0.7881,18,21.6,60362
