@@ -1,0 +1,7 @@
+{
+  "baseline": "baseline",
+  "dropout": "dropout_p050",
+  "dropout_p": 0.5,
+  "augmentation": "aug_light_rerun",
+  "combined": "combined"
+}
