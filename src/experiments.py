@@ -5,6 +5,7 @@ What this file gives the team:
     load_ex2_config()   the Exercise 2 settings every Exercise 3 run must reuse
     run_experiment()    trains one model under identical conditions and saves its history
     evaluate_model()    accuracy and loss on any loader, in eval mode (dropout off)
+    evaluate_final()    train / validation / test metrics for one final model (run once per model)
 
 Every run uses the same seed, so every model starts from the same initial weights
 and sees the training batches in the same order. Only the model or the training
@@ -14,8 +15,10 @@ images change between runs.
 import json
 import os
 
+import torch
 from torch import nn
 
+from src.data import CLASSES, get_dataloaders
 from src.model import count_parameters
 from src.training.train import evaluate_epoch, save_history, train_model
 from src.utils.helpers import get_device, set_seed
@@ -53,3 +56,44 @@ def evaluate_model(model, loader, device):
     loss, acc = evaluate_epoch(model, loader, nn.CrossEntropyLoss(), device)
     return {"accuracy": acc, "loss": loss}
 
+
+@torch.no_grad()
+def _per_class_accuracy(model, loader, device):
+    correct, total = torch.zeros(len(CLASSES)), torch.zeros(len(CLASSES))
+    model.eval()
+    for images, labels in loader:
+        preds = model(images.to(device)).argmax(dim=1).cpu()
+        for c in range(len(CLASSES)):
+            mask = labels == c
+            total[c] += mask.sum()
+            correct[c] += (preds[mask] == c).sum()
+    return {name: float(correct[i] / total[i]) for i, name in enumerate(CLASSES)}
+
+
+def evaluate_final(name, make_model, root="../..", data_dir=None, overwrite=False):
+    """Evaluate one FINAL model on train, validation and test. Run once per model.
+
+    Training accuracy is measured on PLAIN training images in eval mode, so dropout
+    and augmentation don't make it look lower than it is. Refuses to run again if
+    metrics_<name>.json already exists, so the test set can't be used twice by accident.
+    """
+    out_path = f"{root}/outputs/metrics/ex3/metrics_{name}.json"
+    if os.path.exists(out_path) and not overwrite:
+        raise FileExistsError(f"{out_path} exists: the test set was already used for '{name}'")
+
+    device, model = get_device(), make_model()
+    state = torch.load(f"{root}/outputs/checkpoints/ex3_{name}.pt", map_location=device)
+    model.load_state_dict(state)
+    model.to(device)
+
+    plain_train, val_loader, test_loader = get_dataloaders(batch_size=128, seed=42,
+                                                           data_dir=data_dir or f"{root}/data/raw")
+    res = {split: evaluate_model(model, loader, device)
+           for split, loader in [("train", plain_train), ("val", val_loader), ("test", test_loader)]}
+    res["train_test_gap_pct_points"] = (res["train"]["accuracy"] - res["test"]["accuracy"]) * 100
+    res["per_class_test_accuracy"] = _per_class_accuracy(model, test_loader, device)
+    res["params"] = count_parameters(model)
+
+    with open(out_path, "w") as f:
+        json.dump(res, f, indent=2)
+    return res
