@@ -1,0 +1,45 @@
+"""
+experiments.py - fair Exercise 3 runs and the single test evaluation (owner: Member C)
+
+What this file gives the team:
+    load_ex2_config()   the Exercise 2 settings every Exercise 3 run must reuse
+    run_experiment()    trains one model under identical conditions and saves its history
+
+Every run uses the same seed, so every model starts from the same initial weights
+and sees the training batches in the same order. Only the model or the training
+images change between runs.
+"""
+
+import json
+import os
+
+from src.model import count_parameters
+from src.training.train import save_history, train_model
+from src.utils.helpers import get_device, set_seed
+
+
+def load_ex2_config(path):
+    """lr, epochs, batch_size and seed from the official Exercise 2 run (cnn_history.json)."""
+    with open(path) as f:
+        cfg = json.load(f)["config"]
+    return {key: cfg[key] for key in ("lr", "epochs", "batch_size", "seed")}
+
+
+def run_experiment(name, make_model, train_loader, val_loader, cfg, root="../..", extra=None):
+    """Train make_model() with the Exercise 2 settings.
+
+    Saves the best-validation-loss weights to outputs/checkpoints/ex3_<name>.pt and the
+    history to outputs/metrics/ex3/history_<name>.json. Returns the history dict.
+    """
+    set_seed(cfg["seed"])  # same seed -> same initial weights for every run
+    device, model = get_device(), make_model()
+    os.makedirs(f"{root}/outputs/checkpoints", exist_ok=True)
+    os.makedirs(f"{root}/outputs/metrics/ex3", exist_ok=True)
+
+    hist = train_model(model, train_loader, val_loader, epochs=cfg["epochs"], lr=cfg["lr"],
+                       device=device, save_path=f"{root}/outputs/checkpoints/ex3_{name}.pt")
+    hist.update(config={**cfg, "name": name, "model": type(model).__name__, **(extra or {})},
+                params=count_parameters(model), device=str(device))
+    save_history(hist, f"{root}/outputs/metrics/ex3/history_{name}.json")
+    return hist
+
