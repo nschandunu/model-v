@@ -1,4 +1,25 @@
 {
+  "w32_64": {
+    "group": [
+      "width",
+      "depth"
+    ],
+    "channels": [
+      32,
+      64
+    ],
+    "depth": 2,
+    "params": 60362,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 70.52,
+    "max_val_acc": 71.88,
+    "train_loss_at_best": 0.7053733511288961,
+    "final_train_loss": 0.31058430728912356,
+    "best_val_loss": 0.8516594609260559,
+    "val_loss_rise": 0.2658909653663635,
+    "time_per_epoch_s": 57.60580406188965
+  },
   "d32": {
     "group": [
       "depth"
