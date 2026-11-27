@@ -5,6 +5,7 @@ What this file gives the team:
     MLP                  Exercise 1 baseline, three Linear layers (owner: Member B)
     CNN                  Exercise 2 baseline, two Conv2d + one Linear (owner: Member A)
     CNNDropout           Exercise 3, the CNN with dropout before fc (owner: Member A)
+    CNNFlex              Exercise 4, configurable width and depth (owner: Member B)
     count_parameters()   total number of trainable parameters in a model
     parameter_table()    (name, shape, count) for every trainable tensor
 
@@ -96,6 +97,29 @@ class CNNDropout(CNN):
         x = self.pool(self.relu(self.conv2(x)))    # [B, 64, 8, 8]
         x = self.dropout(self.flatten(x))          # zero a fraction p of the 4,096 features while training
         return self.fc(x)                          # [B, 10] logits
+
+
+class CNNFlex(nn.Module):
+    """Configurable CNN for Exercise 4 (owner: Member B).
+
+    channels = filters per conv layer, e.g. (32, 64). len(channels) = depth.
+    Each block: 3x3 conv (padding 1) -> ReLU -> 2x2 max pool. Then flatten -> one linear layer.
+    CNNFlex((32, 64)) has the same layers and the same 60,362 parameters as the Exercise 2 CNN.
+    """
+
+    def __init__(self, channels=(32, 64), num_classes: int = 10):
+        super().__init__()
+        layers, c_in = [], 3
+        for c_out in channels:
+            layers += [nn.Conv2d(c_in, c_out, kernel_size=3, padding=1), nn.ReLU(), nn.MaxPool2d(2)]
+            c_in = c_out
+        self.features = nn.Sequential(*layers)
+        side = 32 // (2 ** len(channels))  # each pool halves the size: 32 -> 16 -> 8 -> 4
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(c_in * side * side, num_classes)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.fc(self.flatten(self.features(x)))
 
 
 def count_parameters(model: nn.Module) -> int:
