@@ -3,6 +3,7 @@
 import json
 import shutil
 from pathlib import Path
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -16,6 +17,7 @@ from src.ex3_plots import (
     plot_train_test_gap,
     plot_val_loss_overlay,
 )
+
 
 @pytest.fixture
 def saved(tmp_path):
