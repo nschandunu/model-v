@@ -1,0 +1,63 @@
+{
+  "w32_64": {
+    "group": [
+      "width",
+      "depth"
+    ],
+    "channels": [
+      32,
+      64
+    ],
+    "depth": 2,
+    "params": 60362,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 70.52,
+    "max_val_acc": 71.88,
+    "train_loss_at_best": 0.7053733511288961,
+    "final_train_loss": 0.31058430728912356,
+    "best_val_loss": 0.8516594609260559,
+    "val_loss_rise": 0.2658909653663635,
+    "time_per_epoch_s": 57.60580406188965
+  },
+  "d32": {
+    "group": [
+      "depth"
+    ],
+    "channels": [
+      32
+    ],
+    "depth": 1,
+    "params": 82826,
+    "epochs": 20,
+    "best_epoch": 11,
+    "val_acc_at_best": 65.5,
+    "max_val_acc": 65.5,
+    "train_loss_at_best": 0.738403516430325,
+    "final_train_loss": 0.5683252757284376,
+    "best_val_loss": 1.014749671459198,
+    "val_loss_rise": 0.13319880266189577,
+    "time_per_epoch_s": 36.137094497680664
+  },
+  "d32_64_128": {
+    "group": [
+      "depth"
+    ],
+    "channels": [
+      32,
+      64,
+      128
+    ],
+    "depth": 3,
+    "params": 113738,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 75.48,
+    "max_val_acc": 75.54,
+    "train_loss_at_best": 0.600297863430447,
+    "final_train_loss": 0.1063518889122539,
+    "best_val_loss": 0.7223051681995392,
+    "val_loss_rise": 0.6001454761028291,
+    "time_per_epoch_s": 78.97920140028
+  }
+}

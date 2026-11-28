@@ -1,8 +1,8 @@
 """
-experiments.py - fair Exercise 3 runs and the single test evaluation (owner: Member C)
+experiments.py - fair Exercise 3 and 4 runs and the single Exercise 3 test evaluation (owner: Member C)
 
 What this file gives the team:
-    load_ex2_config()   the Exercise 2 settings every Exercise 3 run must reuse
+    load_ex2_config()   the Exercise 2 settings every Exercise 3 and 4 run must reuse
     run_experiment()    trains one model under identical conditions and saves its history
     evaluate_model()    accuracy and loss on any loader, in eval mode (dropout off)
     evaluate_final()    train / validation / test metrics for one final model (run once per model)
@@ -31,22 +31,23 @@ def load_ex2_config(path):
     return {key: cfg[key] for key in ("lr", "epochs", "batch_size", "seed")}
 
 
-def run_experiment(name, make_model, train_loader, val_loader, cfg, root="../..", extra=None):
+def run_experiment(name, make_model, train_loader, val_loader, cfg, root="../..", extra=None, tag="ex3"):
     """Train make_model() with the Exercise 2 settings.
 
-    Saves the best-validation-loss weights to outputs/checkpoints/ex3_<name>.pt and the
-    history to outputs/metrics/ex3/history_<name>.json. Returns the history dict.
+    Saves the best-validation-loss weights to outputs/checkpoints/<tag>_<name>.pt and the
+    history to outputs/metrics/<tag>/history_<name>.json. Returns the history dict.
+    tag="ex3" (the default) keeps every Exercise 3 path exactly as before; Exercise 4 uses tag="ex4".
     """
     set_seed(cfg["seed"])  # same seed -> same initial weights for every run
     device, model = get_device(), make_model()
     os.makedirs(f"{root}/outputs/checkpoints", exist_ok=True)
-    os.makedirs(f"{root}/outputs/metrics/ex3", exist_ok=True)
+    os.makedirs(f"{root}/outputs/metrics/{tag}", exist_ok=True)
 
     hist = train_model(model, train_loader, val_loader, epochs=cfg["epochs"], lr=cfg["lr"],
-                       device=device, save_path=f"{root}/outputs/checkpoints/ex3_{name}.pt")
+                       device=device, save_path=f"{root}/outputs/checkpoints/{tag}_{name}.pt")
     hist.update(config={**cfg, "name": name, "model": type(model).__name__, **(extra or {})},
                 params=count_parameters(model), device=str(device))
-    save_history(hist, f"{root}/outputs/metrics/ex3/history_{name}.json")
+    save_history(hist, f"{root}/outputs/metrics/{tag}/history_{name}.json")
     return hist
 
 
