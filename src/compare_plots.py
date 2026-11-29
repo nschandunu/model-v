@@ -55,3 +55,36 @@ def plot_comparison_bars(metrics_mlp, metrics_cnn, save_path=None):
     for i, v in enumerate(params):
         a2.text(i, v * 1.15, f"{v:,}", ha="center")
     _finish(fig, save_path)
+
+
+def plot_training_curves(histories, title, save_path=None):
+    """Exercise 4: one panel per model, side by side, sharing the loss axis.
+
+    histories maps a label (e.g. "1 conv (32)") to a history dict from history_<run>.json.
+    In each panel: dashed = training loss, solid = validation loss, dotted = best epoch
+    (lowest validation loss). Works for any number of models. Returns the figure.
+    """
+    if not histories:
+        raise ValueError("histories is empty: nothing to plot")
+    fig, axes = plt.subplots(1, len(histories), figsize=(4.2 * len(histories), 4.2),
+                             sharey=True, squeeze=False)
+    for i, (ax, (label, h)) in enumerate(zip(axes[0], histories.items())):
+        colour = f"C{i}"  # one colour per model, as in plot_loss_comparison()
+        n_epochs = len(h["val_loss"])
+        ep = range(1, n_epochs + 1)
+        ax.plot(ep, h["train_loss"], color=colour, linestyle="--", label="training")
+        ax.plot(ep, h["val_loss"], color=colour, label="validation")
+        ax.axvline(h["best_epoch"], color="grey", linestyle=":", label=f"best epoch ({h['best_epoch']})")
+        step = max(1, n_epochs // 10)  # whole-number epoch ticks, about 10 per panel
+        ax.set_xticks(range(step, n_epochs + 1, step))
+        ax.set_xlabel("Epoch")
+        ax.set_title(label)
+        ax.grid(alpha=0.3)
+        ax.legend()
+    axes[0][0].set_ylabel("Cross-entropy loss")  # shared y axis, so label the first panel only
+    fig.suptitle(title)
+    fig.tight_layout()
+    if save_path:
+        fig.savefig(save_path, dpi=150)  # save BEFORE show, or the file is blank
+    plt.show()
+    return fig
