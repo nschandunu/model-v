@@ -1,4 +1,24 @@
 {
+  "w16_32": {
+    "group": [
+      "width"
+    ],
+    "channels": [
+      16,
+      32
+    ],
+    "depth": 2,
+    "params": 25578,
+    "epochs": 20,
+    "best_epoch": 14,
+    "val_acc_at_best": 69.16,
+    "max_val_acc": 69.38,
+    "train_loss_at_best": 0.6988777237786187,
+    "final_train_loss": 0.6247628308508131,
+    "best_val_loss": 0.9059037108421326,
+    "val_loss_rise": 0.041584101533889695,
+    "time_per_epoch_s": 21.29654428958893
+  },
   "w32_64": {
     "group": [
       "width",
@@ -19,6 +39,26 @@
     "best_val_loss": 0.8516594609260559,
     "val_loss_rise": 0.2658909653663635,
     "time_per_epoch_s": 57.60580406188965
+  },
+  "w64_128": {
+    "group": [
+      "width"
+    ],
+    "channels": [
+      64,
+      128
+    ],
+    "depth": 2,
+    "params": 157578,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 71.84,
+    "max_val_acc": 72.26,
+    "train_loss_at_best": 0.6459297974056668,
+    "final_train_loss": 0.22543752278751797,
+    "best_val_loss": 0.8226069474220276,
+    "val_loss_rise": 0.42613559188842787,
+    "time_per_epoch_s": 91.19572501182556
   },
   "d32": {
     "group": [
