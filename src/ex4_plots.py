@@ -4,6 +4,8 @@ ex4_plots.py - Exercise 4 width and depth figures (owner: Member D)
 What this file gives the team:
     load_summary()            read an Exercise 4 summary.json
     plot_group()              validation accuracy and training loss across the width or depth group
+    plot_val_acc_vs_params()  validation accuracy against model size, all five runs (six variations)
+    plot_val_acc_vs_cost()    validation accuracy against compute (multiply-adds or time per epoch)
 
 summary.json is keyed by run name. "group" is a list, because the base run (32 -> 64) belongs to
 both the width and the depth comparison.
@@ -82,3 +84,42 @@ def plot_group(summary, group, save_path=None):
         _style(ax)
     return _finish(fig, save_path)
 
+
+def _scatter_groups(ax, summary, x_key, x_scale=1.0):
+    for group in ("width", "depth"):
+        rows = group_rows(summary, group)
+        xs = [s[x_key] / x_scale for _, s in rows]
+        ys = [s["val_acc_at_best"] for _, s in rows]
+        ax.plot(xs, ys, color=GROUP_COLOURS[group], marker=GROUP_MARKERS[group], ms=8, lw=1.5,
+                label=f"{group} ({', '.join(label(s) for _, s in rows)})")
+    for s in summary.values():
+        tag = label(s) + (" (base)" if len(s["group"]) > 1 else "")
+        ax.annotate(tag, (s[x_key] / x_scale, s["val_acc_at_best"]), textcoords="offset points", xytext=(7, -3),
+                    fontsize=8, color=INK)
+
+
+def plot_val_acc_vs_params(summary, save_path=None):
+    """All runs: validation accuracy at the best epoch against trainable parameters (log scale)."""
+    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    _scatter_groups(ax, summary, "params")
+    ax.set_xscale("log")
+    ax.set(xlabel="Trainable parameters (log scale)", ylabel="Validation accuracy at best epoch (%)",
+           title="Validation accuracy against model size")
+    ax.legend(frameon=False, fontsize=8.5, loc="upper left")
+    _style(ax)
+    return _finish(fig, save_path)
+
+
+def plot_val_acc_vs_cost(summary, cost="macs_per_image", save_path=None):
+    """All runs: validation accuracy against compute. cost is 'macs_per_image' (millions of
+    multiply-adds per image, machine-independent) or 'time_per_epoch_s'."""
+    if cost not in ("macs_per_image", "time_per_epoch_s"):
+        raise ValueError("cost must be 'macs_per_image' or 'time_per_epoch_s'")
+    scale, xlabel = ((1e6, "Multiply-adds per image (millions)") if cost == "macs_per_image"
+                     else (1.0, "Training time per epoch (s, same machine)"))
+    fig, ax = plt.subplots(figsize=(7.2, 4.4))
+    _scatter_groups(ax, summary, cost, scale)
+    ax.set(xlabel=xlabel, ylabel="Validation accuracy at best epoch (%)", title="Validation accuracy against compute")
+    ax.legend(frameon=False, fontsize=8.5, loc="lower right")
+    _style(ax)
+    return _finish(fig, save_path)
