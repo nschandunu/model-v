@@ -15,3 +15,6 @@ outputs/checkpoints/*
 !outputs/checkpoints/README.md
 
 .DS_Store
+
+# Claude-generated outputs
+Claude outputs/
