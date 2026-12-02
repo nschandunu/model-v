@@ -40,7 +40,7 @@ By default the notebook loads the group's official run (`outputs/checkpoints/bes
 
 ### Expected runtime
 
-Loading the official run takes under a minute. Training from scratch took 501 s, about **8.3 minutes on a CPU** (20 epochs), according to `train_time_s` in `outputs/metrics/history.json`.
+Loading the official run takes under a minute. Training from scratch took 501 s, about **8.3 minutes on a CPU** (20 epochs), according to `train_time_s` in `outputs/metrics/history.json`. Retraining on another machine will take a different time and give slightly different numbers (a test run on a different CPU picked epoch 4 instead of 5).
 
 ### Data split
 
