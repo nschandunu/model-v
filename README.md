@@ -91,3 +91,44 @@ Outputs:
 ### Checkpoints
 
 `.pt` files are not in Git (see `.gitignore`). They are shared through the group's Google Drive. Put `best_cnn.pt` in `outputs/checkpoints/` to use the official run; without it the notebook retrains the CNN.
+
+## Exercise 3: Regularisation
+
+The notebook compares the Exercise 2 CNN (baseline) with three versions that use dropout (p = 0.5), light data augmentation (random crop with 4-pixel padding and horizontal flip), and both together. All four were trained on the same machine with the same split and settings, and each final model was evaluated on the test set once.
+
+| Run | Train acc (%) | Test acc (%) | Train-test gap |
+|---|---|---|---|
+| Baseline | 80.74 | 70.49 | 10.25 |
+| Dropout p = 0.5 | 83.22 | 74.85 | 8.37 |
+| Light augmentation | 76.18 | 74.38 | 1.80 |
+| Combined | 73.94 | 72.85 | 1.09 |
+
+### How to run
+
+1. Open `notebooks/Exercise3_Regularisation.ipynb` from the `notebooks/` folder.
+2. Run **Kernel → Restart & Run All**.
+
+This notebook only reads saved results: it does not train, load checkpoints or download data, so it runs in a few seconds. It imports `src/ex3_plots.py`, so keep the `src/` folder next to `notebooks/`.
+
+The training, evaluation and figure code is in `notebooks/scratch/C_ex3_runs.ipynb`, `C_ex3_eval.ipynb` and `C_ex3_figures.ipynb`. Earlier trials by Members A and B are in `A_ex3.ipynb` and `B_ex3.ipynb`.
+
+### Files
+
+Code:
+
+- `src/experiments.py`: shared runner (`run_experiment`, `evaluate_final`) used for every Exercise 3 run
+- `src/augment.py`: the light and full augmentation pipelines
+- `src/model.py`: `CNN` and `CNNDropout`
+- `src/ex3_plots.py`: loads the results and checks them against the saved metrics
+
+Outputs:
+
+- `outputs/metrics/ex3/`:
+  - `final_runs.json`: which run is used for each technique
+  - `history_*.json`: per-epoch history for every run, including the trial runs (`dropout_p025`, `aug_full`, `aug_light`)
+  - `metrics_*.json`: final train, validation and test results for the four final runs
+  - `summary.json`, `results_table.csv`, `results_table.md`
+- `outputs/plots/ex3/`: `aug_samples.png` and `ex3_fig1` to `ex3_fig6`
+- `outputs/checkpoints/ex3_*.pt`: weights for every run
+
+`aug_light_rerun` is the light augmentation run retrained on the same machine as the other three, so hardware differences do not affect the comparison.
