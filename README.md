@@ -132,3 +132,53 @@ Outputs:
 - `outputs/checkpoints/ex3_*.pt`: weights for every run
 
 `aug_light_rerun` is the light augmentation run retrained on the same machine as the other three, so hardware differences do not affect the comparison.
+
+## Exercise 4: Width and depth
+
+The notebook changes the width (filters per conv layer) and the depth (number of conv layers) of the Exercise 2 CNN and compares accuracy against model size, compute and training time. The Exercise 2 CNN (32, 64) belongs to both groups, so five models cover all six variations. Exercise 4 is a design study, so models are compared on validation accuracy only and the test set is not used.
+
+| Model | Conv channels | Parameters | Multiply-adds per image | Val acc (%) |
+|---|---|---|---|---|
+| Narrow | 16, 32 | 25,578 | 1.6 M | 68.62 |
+| Exercise 2 CNN | 32, 64 | 60,362 | 5.6 M | 71.84 |
+| Wide | 64, 128 | 157,578 | 20.7 M | 71.76 |
+| Shallow | 32 | 82,826 | 1.0 M | 65.50 |
+| Deep | 32, 64, 128 | 113,738 | 10.3 M | 74.72 |
+
+### How to run
+
+1. Open `notebooks/Exercise4_WidthDepth.ipynb` from the `notebooks/` folder.
+2. Run **Kernel → Restart & Run All**.
+
+By default the notebook loads the official runs from `outputs/metrics/ex4_same/` and reproduces the reported numbers exactly; it does not need the checkpoints. Setting `RUN_TRAINING = True` retrains all five models with the same settings and seed. The notebook defines its own model and training code, so it does not import from `src/`.
+
+### Expected runtime
+
+Loading the saved runs takes under a minute (CIFAR-10 is downloaded first if `data/raw/` is empty). Retraining all five models took 2,573 s, about **43 minutes on a CPU**, from `train_time_s` in the histories.
+
+### Files
+
+Code:
+
+- `src/model.py`: `CNNFlex`, a CNN built from a list of channel sizes
+- `src/ex4_plots.py`: the width, depth, size and compute plots
+- `notebooks/scratch/D_ex4_runs.ipynb`: the same-machine training runs; `A_ex4.ipynb`, `B_ex4.ipynb` and `C_ex4.ipynb` hold the team's first runs
+
+Outputs:
+
+- `outputs/metrics/ex4_same/`: per-epoch histories and `summary.json` (parameters, multiply-adds, best epoch, validation accuracy, time per epoch) for the five same-machine runs used in the report
+- `outputs/metrics/ex4/`: the team's first runs on three different machines, kept for the hardware comparison in section 9 of the notebook
+- `outputs/plots/ex4/`: `fig_width.png`, `fig_depth.png`, `fig_curves_width.png`, `fig_curves_depth.png`, `fig_val_acc_vs_size_and_compute.png`, `fig_overfitting.png` (files without the `fig_` prefix are from the first runs)
+- `outputs/checkpoints/ex4_same_*.pt`: weights for the five runs
+
+## Tests
+
+The plotting helpers have unit tests. From the repo root:
+
+```
+pip install pytest ruff
+ruff check .
+python -m pytest tests -q
+```
+
+GitHub Actions runs the same checks on every push and pull request to `dev` and `main` (`.github/workflows/ci.yml`).
