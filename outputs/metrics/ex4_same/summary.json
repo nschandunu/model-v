@@ -1,0 +1,108 @@
+{
+  "w32_64": {
+    "group": [
+      "width",
+      "depth"
+    ],
+    "channels": [
+      32,
+      64
+    ],
+    "depth": 2,
+    "params": 60362,
+    "macs_per_image": 5644288,
+    "epochs": 20,
+    "best_epoch": 7,
+    "val_acc_at_best": 71.84,
+    "max_val_acc": 72.14,
+    "train_loss_at_best": 0.6538818198310005,
+    "final_train_loss": 0.2982408510155148,
+    "best_val_loss": 0.8441124454021454,
+    "val_loss_rise": 0.29181683168411254,
+    "time_per_epoch_s": 23.850388157367707
+  },
+  "w16_32": {
+    "group": [
+      "width"
+    ],
+    "channels": [
+      16,
+      32
+    ],
+    "depth": 2,
+    "params": 25578,
+    "macs_per_image": 1642496,
+    "epochs": 20,
+    "best_epoch": 10,
+    "val_acc_at_best": 68.62,
+    "max_val_acc": 69.46,
+    "train_loss_at_best": 0.7688961737208896,
+    "final_train_loss": 0.6246514626291063,
+    "best_val_loss": 0.9065606826782227,
+    "val_loss_rise": 0.04008458352088928,
+    "time_per_epoch_s": 13.07783272266388
+  },
+  "w64_128": {
+    "group": [
+      "width"
+    ],
+    "channels": [
+      64,
+      128
+    ],
+    "depth": 2,
+    "params": 157578,
+    "macs_per_image": 20725760,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 71.76,
+    "max_val_acc": 72.52,
+    "train_loss_at_best": 0.642458039188385,
+    "final_train_loss": 0.20772688482602436,
+    "best_val_loss": 0.8238689969062806,
+    "val_loss_rise": 0.454986585521698,
+    "time_per_epoch_s": 51.3509681224823
+  },
+  "d32": {
+    "group": [
+      "depth"
+    ],
+    "channels": [
+      32
+    ],
+    "depth": 1,
+    "params": 82826,
+    "macs_per_image": 966656,
+    "epochs": 20,
+    "best_epoch": 11,
+    "val_acc_at_best": 65.5,
+    "max_val_acc": 65.5,
+    "train_loss_at_best": 0.7383169774479337,
+    "final_train_loss": 0.56825036438836,
+    "best_val_loss": 1.0147097270011902,
+    "val_loss_rise": 0.13338000857830035,
+    "time_per_epoch_s": 12.934109449386597
+  },
+  "d32_64_128": {
+    "group": [
+      "depth"
+    ],
+    "channels": [
+      32,
+      64,
+      128
+    ],
+    "depth": 3,
+    "params": 113738,
+    "macs_per_image": 10342400,
+    "epochs": 20,
+    "best_epoch": 6,
+    "val_acc_at_best": 74.72,
+    "max_val_acc": 75.54,
+    "train_loss_at_best": 0.5948307293044196,
+    "final_train_loss": 0.10483054661220974,
+    "best_val_loss": 0.736690812587738,
+    "val_loss_rise": 0.6266813820838928,
+    "time_per_epoch_s": 27.4069153547287
+  }
+}
