@@ -13,6 +13,37 @@ pip install -r requirements.txt
 
 CIFAR-10 (about 170 MB) is downloaded automatically into `data/raw/` the first time a notebook runs. The dataset is not stored in Git.
 
+## Exercise 1: MLP
+
+The notebook trains a multilayer perceptron with three trainable layers (3072 → 512 → 256 → 10, ReLU, 1,707,274 parameters) on CIFAR-10. It plots the training and validation loss and accuracy, then reports the final train, validation and test accuracy with a confusion matrix and per-class accuracy.
+
+### How to run
+
+1. Open `notebooks/Exercise1_MLP.ipynb` from the `notebooks/` folder.
+2. Run **Kernel → Restart & Run All**.
+
+By default the notebook loads the group's official run (`outputs/checkpoints/best_mlp.pt` and `outputs/metrics/history.json`) and does not retrain. If the checkpoint is missing, or `RUN_TRAINING` is set to `True`, the MLP is trained from scratch and the checkpoint and history are overwritten.
+
+### Expected runtime
+
+Loading the official run takes under a minute. Training from scratch took 501 s, about **8.3 minutes on a CPU** (20 epochs), according to `train_time_s` in `outputs/metrics/history.json`.
+
+### Data split
+
+45,000 training / 5,000 validation / 10,000 test images, split with seed 42. Exercises 2 to 4 use the same split.
+
+### Files
+
+Outputs:
+
+- `outputs/checkpoints/best_mlp.pt`: best-epoch weights (lowest validation loss, epoch 5)
+- `outputs/metrics/history.json`: per-epoch loss and accuracy, best epoch, training time, settings
+- `outputs/metrics/metrics.json`: final train, validation and test results, per-class accuracy, confusion matrix
+- `outputs/plots/`:
+  - `sample_images.png`
+  - `loss_curves.png`, `accuracy_curves.png`
+  - `confusion_matrix.png`, `per_class_accuracy.png`
+
 ## Exercise 2: CNN
 
 The notebook replaces the Exercise 1 MLP with a CNN that also has three trainable layers (two convolutional, one fully connected) and trains it with the same data split and settings as the MLP. It then compares the two models on accuracy, loss and parameter count, and plots the CNN's filters and feature maps.
