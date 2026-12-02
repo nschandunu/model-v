@@ -13,6 +13,20 @@ pip install -r requirements.txt
 
 CIFAR-10 (about 170 MB) is downloaded automatically into `data/raw/` the first time a notebook runs. The dataset is not stored in Git.
 
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `notebooks/` | One final notebook per exercise: `Exercise1_MLP`, `Exercise2_CNN`, `Exercise3_Regularisation`, `Exercise4_WidthDepth` |
+| `notebooks/scratch/` | Each member's working notebooks (prefixed A to D) |
+| `src/` | Shared code: models, data loading, augmentation, training runner, plotting |
+| `outputs/metrics/` | Training histories and final results as JSON |
+| `outputs/plots/` | Every figure used in the report |
+| `outputs/checkpoints/` | Trained weights (`.pt`, not in Git; included in the submission ZIP) |
+| `tests/` | Unit tests for the plotting helpers |
+
+Every notebook must be opened from the `notebooks/` folder so the relative paths to `data/` and `outputs/` work.
+
 ## Exercise 1: MLP
 
 The notebook trains a multilayer perceptron with three trainable layers (3072 → 512 → 256 → 10, ReLU, 1,707,274 parameters) on CIFAR-10. It plots the training and validation loss and accuracy, then reports the final train, validation and test accuracy with a confusion matrix and per-class accuracy.
