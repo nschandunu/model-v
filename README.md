@@ -146,3 +146,94 @@ gantt
 - **Review.** Each role guide named a review partner, who read the pull request before it was merged.
 - **CI.** GitHub Actions ran syntax checks, `ruff check .` and `pytest` on every push and pull request to `dev` and `main`. A failing check meant fixing and pushing again.
 - **Large files.** CIFAR-10 and the model checkpoints (`.pt`) are not stored in Git. Checkpoints were shared through the group's Google Drive and are included in the submission ZIP.
+
+---
+
+## 4. Getting started
+
+### Install
+
+The code was written for Python 3.11. From the repo root:
+
+```
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # macOS / Linux
+pip install -r requirements.txt
+```
+
+`requirements.txt` pins torch 2.15, torchvision 0.29, numpy, matplotlib, scikit-learn and Jupyter.
+
+### Data
+
+CIFAR-10 (about 170 MB) is downloaded automatically into `data/raw/` the first time a notebook needs it. If the download is blocked on your network, download `cifar-10-python.tar.gz` yourself and put it (or the extracted `cifar-10-batches-py/` folder) in `data/raw/`.
+
+### Run
+
+Open a notebook **from the `notebooks/` folder** (the relative paths depend on it) and run **Kernel → Restart & Run All**.
+
+| Notebook | What it needs | Default behaviour | Time to run | Time to retrain |
+|---|---|---|---|---|
+| `Exercise1_MLP.ipynb` | data, `best_mlp.pt` | loads the official run, evaluates once | under a minute | 8.3 min on CPU |
+| `Exercise2_CNN.ipynb` | data, `best_cnn.pt`, Ex 1 results | loads the official run, evaluates once | about a minute | 19.3 min on CPU |
+| `Exercise3_Regularisation.ipynb` | `src/`, `outputs/metrics/ex3/` | reads saved results only | seconds | see the scratch notebooks |
+| `Exercise4_WidthDepth.ipynb` | data, `outputs/metrics/ex4_same/` | loads the five saved runs | under a minute | about 43 min on CPU |
+
+Exercises 1, 2 and 4 retrain from scratch if `RUN_TRAINING = True` or if the checkpoint or history is missing. Retraining on another machine gives slightly different numbers (see [section 12](#12-reproducibility-the-problems-we-hit-and-how-we-fixed-them)).
+
+Every notebook was checked from a fresh clone before submission: with the checkpoints all four ran with no errors and reproduced the saved metrics files exactly; without them, Exercises 3 and 4 still ran and Exercises 1 and 2 retrained as expected.
+
+---
+
+## 5. Repository layout
+
+```
+model-v/
+├── README.md                 this file
+├── requirements.txt          pinned packages (Python 3.11)
+├── .github/
+│   ├── PULL_REQUEST_TEMPLATE.md
+│   └── workflows/ci.yml      ruff + pytest on every push and PR
+├── data/
+│   ├── raw/                  CIFAR-10 downloads here (not in Git)
+│   └── processed/
+├── docs/images/              figures and screenshots used in this README
+├── notebooks/
+│   ├── Exercise1_MLP.ipynb
+│   ├── Exercise2_CNN.ipynb
+│   ├── Exercise3_Regularisation.ipynb
+│   ├── Exercise4_WidthDepth.ipynb
+│   ├── 01_cifar10_data_pipeline.ipynb, B_model.ipynb, C_train.ipynb   Exercise 1 working notebooks
+│   └── scratch/              each member's working notebooks (A_, B_, C_, D_ prefixes)
+├── src/
+│   ├── data.py               shared CIFAR-10 loaders, seeded 45k/5k split
+│   ├── model.py              MLP, CNN, CNNDropout, CNNFlex, parameter counting
+│   ├── augment.py            light and full training augmentation
+│   ├── training/train.py     training and validation loops
+│   ├── utils/helpers.py      seed and device helpers
+│   ├── experiments.py        shared runner (run_experiment, evaluate_final with a one-shot test guard)
+│   ├── visualise.py          filter and feature-map plots
+│   ├── compare_plots.py      MLP vs CNN plots, training curves
+│   ├── ex3_plots.py          Exercise 3 loading and checks
+│   └── ex4_plots.py          Exercise 4 width, depth, size and compute plots
+├── outputs/
+│   ├── checkpoints/          trained weights (.pt, not in Git; in the submission ZIP)
+│   ├── metrics/              histories and final results as JSON (ex3/, ex4/, ex4_same/)
+│   └── plots/                every figure (ex3/, ex4/)
+└── tests/                    unit tests for the plotting helpers
+```
+
+---
+
+## 6. Common experimental protocol
+
+Every exercise uses the same protocol so that each comparison changes one thing at a time.
+
+- **Data split.** The 50,000 CIFAR-10 training images are split once with seed 42 into **45,000 training** and **5,000 validation** images. The **10,000 test images** are never used for training, tuning or model selection.
+- **Pre-processing.** Per-channel normalisation with the CIFAR-10 mean and standard deviation. No augmentation unless stated (Exercise 3).
+- **Training.** Cross-entropy loss, Adam with learning rate 0.001, batch size 128, 20 epochs, seed 42.
+- **Model selection.** The checkpoint with the lowest validation loss is kept (early stopping by checkpoint).
+- **Testing.** Each final model is evaluated on the test set **once**. Exercise 4 reports validation results only.
+- **One machine.** All final models of Exercises 3 and 4 were trained on the same computer (see [section 12](#12-reproducibility-the-problems-we-hit-and-how-we-fixed-them)).
+
+![The architectures used in Exercises 1 to 4](docs/images/diagram_arch.png)
