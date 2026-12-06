@@ -1,198 +1,148 @@
-﻿# Model-V
+# Model-V: CIFAR-10 Set Exercises
 
-## Setup
+**PUSL3123 AI and Machine Learning · Assessment 1 (Set Exercises) · University of Plymouth**
 
-The code was written for Python 3.11. Create and activate a virtual environment, then install the pinned packages from the repo root:
+Group **Model-V**: Senuka Chandunu, Oshada Rashmika, Asila Ranasinghe, Vihangi Yapa
+Module leader: Dr Vivek Singh · Repository: <https://github.com/nschandunu/model-v>
 
-```
-python -m venv .venv
-.venv\Scripts\activate          # Windows
-source .venv/bin/activate       # macOS / Linux
-pip install -r requirements.txt
-```
+This repository holds everything we built for Assessment 1: four PyTorch experiments on CIFAR-10 (an MLP, a CNN, regularisation of that CNN, and a width/depth study), the shared code behind them, every result file and figure, the tests and CI, and the full history of how the four of us got there. One notebook per exercise sits in `notebooks/`, and each one runs top to bottom with **Kernel → Restart & Run All**.
 
-CIFAR-10 (about 170 MB) is downloaded automatically into `data/raw/` the first time a notebook runs. The dataset is not stored in Git.
+---
 
-## Repository layout
+## Results at a glance
 
-| Folder | Contents |
-|---|---|
-| `notebooks/` | One final notebook per exercise: `Exercise1_MLP`, `Exercise2_CNN`, `Exercise3_Regularisation`, `Exercise4_WidthDepth` |
-| `notebooks/scratch/` | Each member's working notebooks (prefixed A to D) |
-| `src/` | Shared code: models, data loading, augmentation, training runner, plotting |
-| `outputs/metrics/` | Training histories and final results as JSON |
-| `outputs/plots/` | Every figure used in the report |
-| `outputs/checkpoints/` | Trained weights (`.pt`, not in Git; included in the submission ZIP) |
-| `tests/` | Unit tests for the plotting helpers |
+| Exercise | Model | Parameters | Train acc | Val acc | Test acc | Main finding |
+|---|---|---|---|---|---|---|
+| 1 | MLP, 3 linear layers | 1,707,274 | 63.69% | 50.92% | **52.14%** | Overfits after epoch 5; flattening throws away spatial structure |
+| 2 | CNN, 2 conv + 1 linear | 60,362 | 79.46% | 70.64% | **71.07%** | +18.9 points with 28× fewer parameters |
+| 3 | CNN + dropout (p = 0.5) | 60,362 | 83.22% | 74.70% | **74.85%** | Best test accuracy; delays overfitting (best epoch 7 → 19) |
+| 3 | CNN + light augmentation | 60,362 | 76.18% | 74.10% | **74.38%** | Train–test gap 10.25 → 1.80 points |
+| 3 | CNN + both | 60,362 | 73.94% | 72.48% | **72.85%** | Smallest gap, but under-fits in 20 epochs |
+| 4 | 3 conv layers (32→64→128) | 113,738 | – | **74.72%** | – | Depth beats width, and is cheaper |
 
-Every notebook must be opened from the `notebooks/` folder so the relative paths to `data/` and `outputs/` work.
+Exercise 4 is a design study, so it reports validation accuracy only and never touches the test set. Exercise 3 numbers come from one machine, where the baseline CNN scored 70.49% on test.
 
-## Exercise 1: MLP
+![Final accuracy across the exercises](docs/images/cross_exercise.png)
 
-The notebook trains a multilayer perceptron with three trainable layers (3072 → 512 → 256 → 10, ReLU, 1,707,274 parameters) on CIFAR-10. It plots the training and validation loss and accuracy, then reports the final train, validation and test accuracy with a confusion matrix and per-class accuracy.
+---
 
-### How to run
+## Contents
 
-1. Open `notebooks/Exercise1_MLP.ipynb` from the `notebooks/` folder.
-2. Run **Kernel → Restart & Run All**.
+1. [The team and how the work was split](#1-the-team-and-how-the-work-was-split)
+2. [Project timeline](#2-project-timeline)
+3. [How we worked: branches, pull requests, review and CI](#3-how-we-worked-branches-pull-requests-review-and-ci)
+4. [Getting started](#4-getting-started)
+5. [Repository layout](#5-repository-layout)
+6. [Common experimental protocol](#6-common-experimental-protocol)
+7. [Exercise 1: MLP](#7-exercise-1-mlp)
+8. [Exercise 2: CNN](#8-exercise-2-cnn)
+9. [Exercise 3: Regularisation](#9-exercise-3-regularisation)
+10. [Exercise 4: Width and depth](#10-exercise-4-width-and-depth)
+11. [Comparison across the exercises](#11-comparison-across-the-exercises)
+12. [Reproducibility: the problems we hit and how we fixed them](#12-reproducibility-the-problems-we-hit-and-how-we-fixed-them)
+13. [Tests and CI](#13-tests-and-ci)
+14. [Every pull request](#14-every-pull-request)
+15. [Submission, report and AI declaration](#15-submission-report-and-ai-declaration)
+16. [References](#16-references)
 
-By default the notebook loads the group's official run (`outputs/checkpoints/best_mlp.pt` and `outputs/metrics/history.json`) and does not retrain. If the checkpoint is missing, or `RUN_TRAINING` is set to `True`, the MLP is trained from scratch and the checkpoint and history are overwritten.
+---
 
-### Expected runtime
+## 1. The team and how the work was split
 
-Loading the official run takes under a minute. Training from scratch took 501 s, about **8.3 minutes on a CPU** (20 epochs), according to `train_time_s` in `outputs/metrics/history.json`. Retraining on another machine will take a different time and give slightly different numbers (a test run on a different CPU picked epoch 4 instead of 5).
+Every exercise was divided into four roles, **A to D**, with roughly equal estimated workload. The roles **rotated** between exercises, so each of us built data, model, training, evaluation and analysis code at some point, and every exercise had a different person integrating the final notebook. Each role had a written guide listing its deliverables, what it handed to whom, and who reviewed it. All four members contributed equally.
 
-### Data split
-
-45,000 training / 5,000 validation / 10,000 test images, split with seed 42. Exercises 2 to 4 use the same split.
-
-### Files
-
-Outputs:
-
-- `outputs/checkpoints/best_mlp.pt`: best-epoch weights (lowest validation loss, epoch 5)
-- `outputs/metrics/history.json`: per-epoch loss and accuracy, best epoch, training time, settings
-- `outputs/metrics/metrics.json`: final train, validation and test results, per-class accuracy, confusion matrix
-- `outputs/plots/`:
-  - `sample_images.png`
-  - `loss_curves.png`, `accuracy_curves.png`
-  - `confusion_matrix.png`, `per_class_accuracy.png`
-
-## Exercise 2: CNN
-
-The notebook replaces the Exercise 1 MLP with a CNN that also has three trainable layers (two convolutional, one fully connected) and trains it with the same data split and settings as the MLP. It then compares the two models on accuracy, loss and parameter count, and plots the CNN's filters and feature maps.
-
-### How to run
-
-1. Open `notebooks/Exercise2_CNN.ipynb` from the `notebooks/` folder.
-2. Run **Kernel → Restart & Run All**.
-
-By default the notebook loads the group's official run (`outputs/checkpoints/best_cnn.pt` and `outputs/metrics/cnn_history.json`) and does not retrain. If the checkpoint is missing, or `RUN_TRAINING` is set to `True` in section 1, the CNN is trained from scratch and the checkpoint and history are overwritten. The MLP is never retrained here; its results are read from the Exercise 1 files.
-
-### Expected runtime
-
-Training the official run took 1,161 s, about **19.3 minutes on a CPU** (58 s per epoch, 20 epochs), according to `train_time_s` in `outputs/metrics/cnn_history.json`. Retraining on another machine will take a different time and give slightly different numbers.
-
-### Data split
-
-45,000 training / 5,000 validation / 10,000 test images, split with seed 42. This is the same split as Exercise 1.
-
-### Files
-
-Code. The notebook defines the model, training loop and plotting functions in its own cells, so it runs without importing anything from `src/`. The shared versions of the same code are in:
-
-- `src/model.py`: `CNN` (and the Exercise 1 `MLP`)
-- `src/training/train.py`: training and validation loops
-- `src/visualise.py`: filter and feature-map plots
-- `src/compare_plots.py`: MLP vs CNN loss and bar charts
-
-Inputs from Exercise 1:
-
-- `outputs/metrics/history.json`, `outputs/metrics/metrics.json`
-
-Outputs:
-
-- `outputs/checkpoints/best_cnn.pt`: best-epoch weights (lowest validation loss)
-- `outputs/metrics/cnn_history.json`: per-epoch loss and accuracy, best epoch, training time
-- `outputs/metrics/cnn_metrics.json`: final train, validation and test results, per-class accuracy, confusion matrix
-- `outputs/plots/`:
-  - `cnn_loss_curves.png`, `cnn_accuracy_curves.png`
-  - `cnn_confusion_matrix.png`
-  - `cnn_filters_untrained.png`, `cnn_filters_trained.png`
-  - `cnn_feature_input.png`, `cnn_feature_maps_conv1.png`, `cnn_feature_maps_conv2.png`
-  - `loss_mlp_vs_cnn.png`, `bars_mlp_vs_cnn.png`, `per_class_mlp_vs_cnn.png`
-
-### Checkpoints
-
-`.pt` files are not in Git (see `.gitignore`). They are shared through the group's Google Drive. Put `best_cnn.pt` in `outputs/checkpoints/` to use the official run; without it the notebook retrains the CNN.
-
-## Exercise 3: Regularisation
-
-The notebook compares the Exercise 2 CNN (baseline) with three versions that use dropout (p = 0.5), light data augmentation (random crop with 4-pixel padding and horizontal flip), and both together. All four were trained on the same machine with the same split and settings, and each final model was evaluated on the test set once.
-
-| Run | Train acc (%) | Test acc (%) | Train-test gap |
-|---|---|---|---|
-| Baseline | 80.74 | 70.49 | 10.25 |
-| Dropout p = 0.5 | 83.22 | 74.85 | 8.37 |
-| Light augmentation | 76.18 | 74.38 | 1.80 |
-| Combined | 73.94 | 72.85 | 1.09 |
-
-### How to run
-
-1. Open `notebooks/Exercise3_Regularisation.ipynb` from the `notebooks/` folder.
-2. Run **Kernel → Restart & Run All**.
-
-This notebook only reads saved results: it does not train, load checkpoints or download data, so it runs in a few seconds. It imports `src/ex3_plots.py`, so keep the `src/` folder next to `notebooks/`.
-
-The training, evaluation and figure code is in `notebooks/scratch/C_ex3_runs.ipynb`, `C_ex3_eval.ipynb` and `C_ex3_figures.ipynb`. Earlier trials by Members A and B are in `A_ex3.ipynb` and `B_ex3.ipynb`.
-
-### Files
-
-Code:
-
-- `src/experiments.py`: shared runner (`run_experiment`, `evaluate_final`) used for every Exercise 3 run
-- `src/augment.py`: the light and full augmentation pipelines
-- `src/model.py`: `CNN` and `CNNDropout`
-- `src/ex3_plots.py`: loads the results and checks them against the saved metrics
-
-Outputs:
-
-- `outputs/metrics/ex3/`:
-  - `final_runs.json`: which run is used for each technique
-  - `history_*.json`: per-epoch history for every run, including the trial runs (`dropout_p025`, `aug_full`, `aug_light`)
-  - `metrics_*.json`: final train, validation and test results for the four final runs
-  - `summary.json`, `results_table.csv`, `results_table.md`
-- `outputs/plots/ex3/`: `aug_samples.png` and `ex3_fig1` to `ex3_fig6`
-- `outputs/checkpoints/ex3_*.pt`: weights for every run
-
-`aug_light_rerun` is the light augmentation run retrained on the same machine as the other three, so hardware differences do not affect the comparison.
-
-## Exercise 4: Width and depth
-
-The notebook changes the width (filters per conv layer) and the depth (number of conv layers) of the Exercise 2 CNN and compares accuracy against model size, compute and training time. The Exercise 2 CNN (32, 64) belongs to both groups, so five models cover all six variations. Exercise 4 is a design study, so models are compared on validation accuracy only and the test set is not used.
-
-| Model | Conv channels | Parameters | Multiply-adds per image | Val acc (%) |
+| Member | Exercise 1 (MLP) | Exercise 2 (CNN) | Exercise 3 (Regularisation) | Exercise 4 (Width and depth) |
 |---|---|---|---|---|
-| Narrow | 16, 32 | 25,578 | 1.6 M | 68.62 |
-| Exercise 2 CNN | 32, 64 | 60,362 | 5.6 M | 71.84 |
-| Wide | 64, 128 | 157,578 | 20.7 M | 71.76 |
-| Shallow | 32 | 82,826 | 1.0 M | 65.50 |
-| Deep | 32, 64, 128 | 113,738 | 10.3 M | 74.72 |
+| **Senuka Chandunu** | **D**: evaluation and integration, final notebook, single test evaluation | **D**: CNN test evaluation, MLP vs CNN comparison, final notebook, reproducibility check | **C**: shared experiment runner, final training runs, single test evaluation, `summary.json` | **D**: plotting module and tests, same-machine re-runs, final notebook |
+| **Oshada Rashmika** | **B**: three-layer MLP; repository, PR template and CI set-up | **B**: filter and feature-map visualisation module | **D**: Exercise 3 plotting module with tests, Exercise 3 notebook, CI update | **A**: width runs (16→32, 64→128) |
+| **Asila Ranasinghe** | **C**: training loop, seed/device helpers, official MLP run | **C**: official CNN run, MLP vs CNN plots, README section and `requirements.txt` | **A**: shared data loaders, `CNNDropout` and its tests | **B**: `CNNFlex` model, depth runs (1 and 3 conv layers), depth analysis |
+| **Vihangi Yapa** | **A**: CIFAR-10 data pipeline and seeded 45k/5k split | **A**: `CNN` class with six tests | **B**: data augmentation module, tests and selection runs | **C**: runner tag argument, base run, `summary.json`, training-curves plot |
 
-### How to run
+### What each of us did
 
-1. Open `notebooks/Exercise4_WidthDepth.ipynb` from the `notebooks/` folder.
-2. Run **Kernel → Restart & Run All**.
+**Senuka Chandunu.** *Ex 1:* assembled the self-contained `Exercise1_MLP` notebook, checked the checkpoint against the training history and ran the single test evaluation (metrics, confusion matrix, figures). *Ex 2:* evaluated the CNN on the test set once, built the MLP vs CNN comparison table and per-class analysis, generated the filter, feature-map and comparison figures with Oshada's and Asila's code, measured how far each layer moved from its initial weights, and ran a fresh-clone reproducibility check. *Ex 3:* wrote the shared experiment runner `src/experiments.py` with a guard that blocks a second test evaluation, trained all final models on one machine, ran the single test evaluation and made the Exercise 3 figures. *Ex 4:* wrote `src/ex4_plots.py` with tests, retrained all five width/depth models on one machine, added the multiply-adds measure and built the final `Exercise4_WidthDepth` notebook. As repository owner, merged most pull requests, wrote the README sections for Exercises 1, 3 and 4, and compiled the report.
 
-By default the notebook loads the official runs from `outputs/metrics/ex4_same/` and reproduces the reported numbers exactly; it does not need the checkpoints. Setting `RUN_TRAINING = True` retrains all five models with the same settings and seed. The notebook defines its own model and training code, so it does not import from `src/`.
+**Oshada Rashmika.** Set up the repository: folder structure, README, pull-request template and the GitHub Actions workflow that runs ruff and pytest on every pull request (later updated for Exercise 3). *Ex 1:* implemented and verified the three-layer MLP and its parameter count. *Ex 2:* wrote the filter and feature-map visualisation module using forward hooks, with tests. *Ex 3:* wrote `src/ex3_plots.py` with tests and the `Exercise3_Regularisation` notebook. *Ex 4:* trained the narrow and wide models (16→32, 64→128) with guards against overwriting results.
 
-### Expected runtime
+**Asila Ranasinghe.** *Ex 1:* wrote the training and validation loops (`train_model`, `evaluate_epoch`), the seed and device helpers with fake-data tests, and trained the official MLP. *Ex 2:* trained the official CNN with the MLP settings, timed it, wrote the MLP vs CNN comparison plots, and added the README Exercise 2 section and `requirements.txt`. *Ex 3:* wrote the shared data loaders `src/data.py`, which reproduce the Exercise 1 split exactly, and the `CNNDropout` model with five tests. *Ex 4:* wrote `CNNFlex`, the flexible model behind every width and depth variation, trained the one- and three-layer CNNs and analysed where the parameters sit.
 
-Loading the saved runs takes under a minute (CIFAR-10 is downloaded first if `data/raw/` is empty). Retraining all five models took 2,573 s, about **43 minutes on a CPU**, from `train_time_s` in the histories.
+**Vihangi Yapa.** *Ex 1:* built the CIFAR-10 data pipeline: loading, normalisation, the seeded 45,000/5,000 split and the data loaders. *Ex 2:* implemented the `CNN` class with six tests (layer count, shapes, gradients, memorising a small batch). *Ex 3:* wrote the training-only augmentation module (light and full) with tests, trained both versions and chose light augmentation on validation data. *Ex 4:* added the tag argument to the runner, trained the base model, built `summary.json` with automatic checks, and wrote the training-curves plot and complexity table.
 
-### Files
+### Project overview
 
-Code:
+![Mind map of the project](docs/images/diagram_mindmap.png)
 
-- `src/model.py`: `CNNFlex`, a CNN built from a list of channel sizes
-- `src/ex4_plots.py`: the width, depth, size and compute plots
-- `notebooks/scratch/D_ex4_runs.ipynb`: the same-machine training runs; `A_ex4.ipynb`, `B_ex4.ipynb` and `C_ex4.ipynb` hold the team's first runs
+### Commits by member
 
-Outputs:
+![Commits per member and exercise](docs/images/team_commits.png)
 
-- `outputs/metrics/ex4_same/`: per-epoch histories and `summary.json` (parameters, multiply-adds, best epoch, validation accuracy, time per epoch) for the five same-machine runs used in the report
-- `outputs/metrics/ex4/`: the team's first runs on three different machines, kept for the hardware comparison in section 9 of the notebook
-- `outputs/plots/ex4/`: `fig_width.png`, `fig_depth.png`, `fig_curves_width.png`, `fig_curves_depth.png`, `fig_val_acc_vs_size_and_compute.png`, `fig_overfitting.png` (files without the `fig_` prefix are from the first runs)
-- `outputs/checkpoints/ex4_same_*.pt`: weights for the five runs
+On `dev` there are **193 commits** (merges excluded) and **23 merged pull requests**: Senuka 59, Vihangi 62, Asila 54, Oshada 18. Commit counts reflect commit style and role, not effort: repository set-up and notebook-wide work tend to land as a few large commits, while module work with tests lands as many small ones. The chart covers the exercise work up to 2 December.
 
-## Tests
+---
 
-The plotting helpers have unit tests. From the repo root:
+## 2. Project timeline
 
+From the first commit on **8 November 2026** to the last pull request on **3 December 2026**: 26 days, four exercises, one repository.
+
+```mermaid
+gantt
+    title Model-V project timeline (2026)
+    dateFormat YYYY-MM-DD
+    axisFormat %d %b
+    section Set-up
+    Repository, PR template, CI (#1)        :done, s1, 2026-11-08, 2d
+    section Exercise 1 (MLP)
+    Data pipeline (#3)                       :done, e11, 2026-11-09, 2d
+    MLP model (#4)                           :done, e12, 2026-11-10, 2d
+    Training loop + official run (#5)        :done, e13, 2026-11-11, 2d
+    Final notebook + test evaluation (#6)    :done, e14, 2026-11-13, 5d
+    section Exercise 2 (CNN)
+    CNN model + tests (#7)                   :done, e21, 2026-11-19, 3d
+    Visualisation + CNN run (#8, #9)         :done, e22, 2026-11-21, 2d
+    Final notebook, README (#10, #11)        :done, e23, 2026-11-22, 2d
+    section Exercise 3 (Regularisation)
+    Loaders + CNNDropout (#12)               :done, e31, 2026-11-23, 1d
+    Augmentation + runs (#13)                :done, e32, 2026-11-23, 2d
+    Runner, final runs, test eval (#14)      :done, e33, 2026-11-23, 2d
+    Plots + notebook (#15)                   :done, e34, 2026-11-25, 3d
+    section Exercise 4 (Width and depth)
+    Runner tag, CNNFlex, base run (#16–#18)  :done, e41, 2026-11-26, 2d
+    Depth, curves, width runs (#19–#21)      :done, e42, 2026-11-28, 2d
+    All runs in summary (#22)                :done, e43, 2026-11-29, 4d
+    Same-machine runs + notebook (#23)       :done, e44, 2026-12-01, 2d
+    section Wrap-up
+    README for every exercise (#24)          :done, w1, 2026-12-03, 1d
+    Report, fresh-clone checks, ZIP          :done, w2, 2026-12-03, 4d
+    Submission deadline                      :milestone, m1, 2026-12-07, 0d
 ```
-pip install pytest ruff
-ruff check .
-python -m pytest tests -q
-```
 
-GitHub Actions runs the same checks on every push and pull request to `dev` and `main` (`.github/workflows/ci.yml`).
+### Merged pull requests by date
+
+![The merged pull requests by date and owner](docs/images/team_pr_timeline.png)
+
+### The story, phase by phase
+
+**Set-up (8 November).** Oshada created the repository structure with a README in each folder, a pull-request template and a GitHub Actions workflow that runs `ruff` and `pytest`. From then on, nothing reached `dev` without a pull request.
+
+**Exercise 1: the MLP baseline (9–17 November).** Vihangi built the data pipeline and the seeded split, Oshada the three-layer MLP, Asila the training loop and the official run, and Senuka the evaluation and the final notebook. We tagged the finished exercise `v1.0-ex1`. The MLP reached 52.14% on test and overfitted after epoch 5, which set up everything that followed.
+
+**Exercise 2: the CNN (19–23 November).** Same split, same optimiser, same epochs, read straight from the Exercise 1 run so the settings could not drift. Vihangi wrote the CNN with six tests, Oshada the filter and feature-map visualisation, Asila the official run and the comparison plots, and Senuka the test evaluation, the comparison and the notebook. Test accuracy jumped to 71.07% with 28 times fewer parameters.
+
+**Exercise 3: regularisation (23–27 November).** Asila wrote shared data loaders and `CNNDropout`, Vihangi the augmentation module, Senuka a shared runner with a one-shot test guard, and Oshada the plotting module and the notebook. Partway through we found that the same code and seed gave results about 1.2 points apart on different laptops, so all four final models were retrained on one machine before anything was compared (see [section 12](#12-reproducibility-the-problems-we-hit-and-how-we-fixed-them)).
+
+**Exercise 4: width and depth (26 November – 2 December).** Asila built `CNNFlex`, Vihangi added a tag argument to the runner and built `summary.json`, Oshada trained the width models, Asila the depth models, and Senuka the plots and the final notebook. The first runs were spread over three laptops and seemed to show width helping steadily. Retraining all five on one machine showed that was mostly hardware noise: width levels off, depth keeps helping.
+
+**Wrap-up (3–7 December).** README sections for every exercise (#24), a fresh-clone run of every notebook, the written report and the submission ZIP.
+
+---
+
+## 3. How we worked: branches, pull requests, review and CI
+
+![Our GitHub workflow](docs/images/diagram_workflow.png)
+
+- **Branches.** `main` is the release branch; all development happened on `dev`. Every task got its own branch: `feat/` for code, `exp/` for experiment runs, `docs/` for documentation, `chore/` for set-up, usually with the member letter in the name (for example `feat/a-data-pipeline`, `exp/c-final-eval`, `feat/d-ex4-notebook`).
+- **Small commits.** Work was committed in small steps with conventional prefixes (`feat`, `fix`, `test`, `docs`, `analysis`, `exp`, `chore`), and scratch notebooks in `notebooks/scratch/` kept each member's checks.
+- **Pull requests.** Every branch was merged into `dev` through a pull request using the team template: what it does, why it was needed, what changed, how it was tested (with a checklist) and the results.
+- **Review.** Each role guide named a review partner, who read the pull request before it was merged.
+- **CI.** GitHub Actions ran syntax checks, `ruff check .` and `pytest` on every push and pull request to `dev` and `main`. A failing check meant fixing and pushing again.
+- **Large files.** CIFAR-10 and the model checkpoints (`.pt`) are not stored in Git. Checkpoints were shared through the group's Google Drive and are included in the submission ZIP.
