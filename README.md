@@ -237,3 +237,236 @@ Every exercise uses the same protocol so that each comparison changes one thing 
 - **One machine.** All final models of Exercises 3 and 4 were trained on the same computer (see [section 12](#12-reproducibility-the-problems-we-hit-and-how-we-fixed-them)).
 
 ![The architectures used in Exercises 1 to 4](docs/images/diagram_arch.png)
+
+---
+
+## 7. Exercise 1: MLP
+
+**Goal:** a multilayer perceptron with three trainable layers as the baseline.
+
+**Model.** Each 32×32×3 image is flattened into 3,072 values and passed through `Linear(3072→512) → ReLU → Linear(512→256) → ReLU → Linear(256→10)`. That is **1,707,274 parameters**, 92% of them in the first layer. The output layer returns raw logits because cross-entropy applies log-softmax itself.
+
+![Sample CIFAR-10 training images](outputs/plots/sample_images.png)
+
+### Results (best epoch 5 of 20)
+
+| Split | Accuracy | Loss |
+|---|---|---|
+| Train (45,000) | 63.69% | 1.026 |
+| Validation (5,000) | 50.92% | 1.418 |
+| Test (10,000) | **52.14%** | 1.399 |
+
+Train–test gap: 11.55 points. Training took 501 s on CPU.
+
+<p align="center">
+  <img src="outputs/plots/loss_curves.png" width="49%" alt="MLP loss curves">
+  <img src="outputs/plots/accuracy_curves.png" width="49%" alt="MLP accuracy curves">
+</p>
+
+Validation loss bottomed out at epoch 5 and then rose to 2.368 by epoch 20 while training loss kept falling: after epoch 5 the network memorised the training images. Keeping the epoch-5 weights was essential.
+
+<p align="center">
+  <img src="outputs/plots/confusion_matrix.png" width="49%" alt="MLP confusion matrix">
+  <img src="outputs/plots/per_class_accuracy.png" width="49%" alt="MLP per-class accuracy">
+</p>
+
+Ship (72.6%), automobile (67.5%) and airplane (60.4%) were easiest, helped by distinctive backgrounds such as sea and sky. Dog (35.0%) and cat (36.3%) were hardest; the most common mistake was a dog predicted as a cat (271 of 1,000 dogs).
+
+**Why it stops here.** Flattening throws away which pixels are neighbours, so the MLP relies on global colour patterns rather than local shapes, and a shifted object looks completely different to it. With 1.7 million parameters it memorises easily. Convolution fixes both problems.
+
+### From the notebook
+
+![Exercise 1: the MLP and its parameter count](docs/images/nb_ex1_model.png)
+![Exercise 1: final evaluation](docs/images/nb_ex1_test.png)
+![Exercise 1: summary](docs/images/nb_ex1_summary.png)
+
+### Files
+
+- `outputs/checkpoints/best_mlp.pt`: best-epoch weights
+- `outputs/metrics/history.json`: per-epoch loss and accuracy, best epoch, training time, settings
+- `outputs/metrics/metrics.json`: final results, per-class accuracy, confusion matrix
+- `outputs/plots/`: `sample_images.png`, `loss_curves.png`, `accuracy_curves.png`, `confusion_matrix.png`, `per_class_accuracy.png`
+
+---
+
+## 8. Exercise 2: CNN
+
+**Goal:** replace the MLP with a CNN that also has three trainable layers, train it under identical conditions and compare.
+
+**Model.** `Conv 3×3 (32) → ReLU → MaxPool → Conv 3×3 (64) → ReLU → MaxPool → Flatten (4,096) → Linear(4096→10)`, with padding 1 so only pooling shrinks the image (32 → 16 → 8). That is **60,362 parameters**, 28 times fewer than the MLP. The training settings are read directly from the Exercise 1 run, and the CNN was deliberately not tuned separately, so the comparison isolates the architecture.
+
+### MLP and CNN compared
+
+| Metric | MLP (Ex 1) | CNN (Ex 2) |
+|---|---|---|
+| Trainable layers | 3 Linear | 2 Conv2d + 1 Linear |
+| Trainable parameters | 1,707,274 | 60,362 |
+| Train / validation / test accuracy | 63.69 / 50.92 / 52.14% | 79.46 / 70.64 / **71.07%** |
+| Test loss | 1.399 | 0.856 |
+| Train–test gap | 11.55 points | 8.39 points |
+| Best epoch; best validation loss | 5; 1.418 | 6; 0.847 |
+| Validation loss at epoch 20 | 2.368 (+67%) | 1.123 (+33%) |
+| Multiply-adds per image; time per epoch (CPU) | 1.7 M; 25 s | 5.6 M; 58 s |
+
+<p align="center">
+  <img src="outputs/plots/loss_mlp_vs_cnn.png" width="49%" alt="Loss curves, MLP vs CNN">
+  <img src="outputs/plots/per_class_mlp_vs_cnn.png" width="49%" alt="Per-class accuracy, MLP vs CNN">
+</p>
+
+![Test accuracy and model size, MLP vs CNN](outputs/plots/bars_mlp_vs_cnn.png)
+
+The CNN is better on every split, and its smaller train–test gap means the gain is better generalisation, not memorisation. Every class improved; shape-defined classes gained most (dog +30.9, truck +29.9, horse +24.6), while ship and automobile, which the MLP already recognised by colour and background, gained least. The CNN is slower per epoch despite having fewer parameters, because each filter is applied at every position.
+
+<p align="center">
+  <img src="outputs/plots/cnn_loss_curves.png" width="49%" alt="CNN loss curves">
+  <img src="outputs/plots/cnn_accuracy_curves.png" width="49%" alt="CNN accuracy curves">
+</p>
+
+![CNN confusion matrix](outputs/plots/cnn_confusion_matrix.png)
+
+### What the convolutions learned
+
+<p align="center">
+  <img src="outputs/plots/cnn_filters_untrained.png" width="49%" alt="conv1 filters before training">
+  <img src="outputs/plots/cnn_filters_trained.png" width="49%" alt="conv1 filters after training">
+</p>
+
+<p align="center">
+  <img src="outputs/plots/cnn_feature_input.png" width="20%" alt="Input image">
+  <img src="outputs/plots/cnn_feature_maps_conv1.png" width="38%" alt="conv1 feature maps">
+  <img src="outputs/plots/cnn_feature_maps_conv2.png" width="38%" alt="conv2 feature maps">
+</p>
+
+Local receptive fields let each unit learn edges and textures, weight sharing finds a pattern anywhere with few parameters, and pooling with depth builds larger parts from smaller ones. The conv1 maps trace the horse's edges; conv2 units each cover an 8×8-pixel region and respond to larger parts. The trained conv1 filters stayed close to their random start (similarity 0.93), while conv2 (0.61) and the final layer (0.17) changed far more.
+
+### From the notebook
+
+![Exercise 2: the CNN and its parameter count](docs/images/nb_ex2_model.png)
+![Exercise 2: final evaluation](docs/images/nb_ex2_test.png)
+![Exercise 2: MLP vs CNN comparison table](docs/images/nb_ex2_compare.png)
+![Exercise 2: how far each layer moved from its initial weights](docs/images/nb_ex2_layers.png)
+
+### Files
+
+- `outputs/checkpoints/best_cnn.pt`
+- `outputs/metrics/cnn_history.json`, `outputs/metrics/cnn_metrics.json`
+- `outputs/metrics/cnn_rerun_history.json`, `cnn_rerun_metrics.json`: the same-machine retrain used as the Exercise 3 reference
+- `outputs/plots/cnn_*.png`, `loss_mlp_vs_cnn.png`, `bars_mlp_vs_cnn.png`, `per_class_mlp_vs_cnn.png`
+
+---
+
+## 9. Exercise 3: Regularisation
+
+**Goal:** find out whether dropout and data augmentation help the Exercise 2 CNN generalise.
+
+**Set-up.** The Exercise 2 CNN is the unchanged baseline. Every model went through one shared runner (`src/experiments.py`) with the common protocol and keeps 60,362 parameters, so differences come from regularisation alone. All four final models were trained on one machine, where the retrained baseline matched our same-machine Exercise 2 retrain exactly. The dropout rate and augmentation type were chosen on validation data only, and each final model was tested once.
+
+- **Dropout** sits between the flattened features and the final linear layer, which holds 68% of the parameters. p = 0.5 beat p = 0.25 on validation (74.70% against 74.38%).
+- **Light augmentation** shifts each training image by up to 4 pixels (random crop with padding 4) and flips it horizontally. It beat full augmentation, which adds ±10° rotations, on validation (73.76% against 73.26%). Vertical flips were left out because an upside-down ship is not realistic.
+
+![Training images before and after augmentation](outputs/plots/ex3/aug_samples.png)
+
+### Results
+
+| Model | Train | Validation | Test | Gap (points) | Test vs baseline | Best epoch |
+|---|---|---|---|---|---|---|
+| Baseline CNN | 80.74% | 71.84% | 70.49% | 10.25 | – | 7/20 |
+| Dropout (p = 0.5) | 83.22% | 74.70% | **74.85%** | 8.37 | +4.36 | 19/20 |
+| Light augmentation | 76.18% | 74.10% | 74.38% | **1.80** | +3.89 | 20/20 |
+| Dropout + augmentation | 73.94% | 72.48% | 72.85% | 1.09 | +2.36 | 18/20 |
+
+Train accuracy is measured on plain training images in evaluation mode, because dropout and augmentation lower the accuracy logged during training.
+
+<p align="center">
+  <img src="outputs/plots/ex3/ex3_fig2_train_test_gap.png" width="49%" alt="Train and test accuracy with the gap">
+  <img src="outputs/plots/ex3/ex3_fig1_val_loss_overlay.png" width="49%" alt="Validation loss per epoch">
+</p>
+
+![Training and validation accuracy per epoch](outputs/plots/ex3/ex3_fig4_accuracy_curves.png)
+
+<p align="center">
+  <img src="outputs/plots/ex3/ex3_fig3_test_vs_gap.png" width="49%" alt="Test accuracy against gap">
+  <img src="outputs/plots/ex3/ex3_fig5_per_class_change.png" width="49%" alt="Per-class change against the baseline">
+</p>
+
+**How we judged it.** A technique improves generalisation if the train–test gap shrinks *and* test accuracy holds or rises. It has limited benefit if the gap shrinks only because training accuracy falls, or test accuracy moves by less than 0.5 points.
+
+- **Augmentation** closes the gap most (10.25 → 1.80). Training accuracy falls because the network never sees the same image twice, yet test accuracy rises 3.89 points, so the smaller gap is real generalisation. Its best epoch is the last one: it was still improving.
+- **Dropout** gives the best test accuracy (+4.36) but shrinks the gap only modestly. It mainly delays overfitting: the best epoch moves from 7 to 19.
+- **Both together** give the smallest gap but lower test accuracy than either alone: the doubly regularised 60k-parameter network under-fits within 20 epochs.
+- The 0.47-point difference between dropout and augmentation is smaller than the variation between machines, so the two cannot be ranked confidently. Their roughly 4-point lead over the baseline is well above that noise.
+
+### From the notebook
+
+![Exercise 3: comparison of the four final models](docs/images/nb_ex3_table.png)
+
+### Files
+
+- Code: `src/experiments.py`, `src/data.py`, `src/augment.py`, `src/model.py` (`CNNDropout`), `src/ex3_plots.py`
+- Training, evaluation and figures: `notebooks/scratch/C_ex3_runs.ipynb`, `C_ex3_eval.ipynb`, `C_ex3_figures.ipynb`; earlier trials in `A_ex3.ipynb`, `B_ex3.ipynb`
+- `outputs/metrics/ex3/`: `final_runs.json`, `history_*.json` for every run including trials, `metrics_*.json` for the four final runs, `summary.json`, `results_table.csv`, `results_table.md`
+- `outputs/plots/ex3/`: `aug_samples.png`, `ex3_fig1` to `ex3_fig6`
+- `outputs/checkpoints/ex3_*.pt`
+
+---
+
+## 10. Exercise 4: Width and depth
+
+**Goal:** see how the number of filters per layer (width) and the number of conv layers (depth) affect accuracy and computational cost.
+
+**Set-up.** `CNNFlex` builds one block (3×3 conv, ReLU, 2×2 max pooling) per entry in a list of filter counts, then one linear layer. The 32→64 model is the Exercise 2 CNN and belongs to both groups, so five runs give all six variations. Complexity is measured by parameters, multiply-adds per image (machine-independent) and time per epoch.
+
+| Variation | Filters | Parameters | Multiply-adds / image | Best epoch | Val acc | Val-loss rise after best | s / epoch |
+|---|---|---|---|---|---|---|---|
+| Width 1 | 16→32 | 25,578 | 1.64 M | 10 | 68.62% | 0.040 | 13.1 |
+| Width 2 = Depth 2 | 32→64 | 60,362 | 5.64 M | 7 | 71.84% | 0.292 | 23.9 |
+| Width 3 | 64→128 | 157,578 | 20.73 M | 6 | 71.76% | 0.455 | 51.4 |
+| Depth 1 | 32 | 82,826 | 0.97 M | 11 | 65.50% | 0.133 | 12.9 |
+| Depth 3 | 32→64→128 | 113,738 | 10.34 M | 6 | **74.72%** | 0.627 | 27.4 |
+
+![Validation accuracy and training loss by width](outputs/plots/ex4/fig_width.png)
+
+**Width levels off.** Doubling from 16→32 to 32→64 added 3.2 points; doubling again added nothing (71.76%), although the widest model has 2.6× the parameters, 3.7× the multiply-adds and takes 2.2× as long per epoch. The extra capacity went into fitting the training set. With only two conv-and-pool blocks every feature still covers a 10×10-pixel patch, so more filters just add more detectors of the same local scale.
+
+![Validation accuracy and training loss by depth](outputs/plots/ex4/fig_depth.png)
+
+**Depth keeps helping.** 65.50% → 71.84% → 74.72% for one, two and three layers. The one-layer model has *more* parameters than the two-layer one yet is the least accurate: 99% of its weights sit in the final linear layer, which sees only 4×4-pixel patches. Each block widens the area a feature covers (4, 10, 22 pixels) and shrinks the final layer.
+
+![Validation accuracy against parameters and multiply-adds](outputs/plots/ex4/fig_val_acc_vs_size_and_compute.png)
+
+**How the parameters are arranged matters more than how many there are.** The deepest model is the most accurate with fewer parameters than the widest, and it is cheaper: 74.72% at 10.3 M multiply-adds and 27.4 s per epoch, against 71.76% at 20.7 M and 51.4 s.
+
+![Validation-loss rise after the best epoch](outputs/plots/ex4/fig_overfitting.png)
+
+**Bigger models learn faster and overfit sooner.** The best epoch moves from 10–11 down to 6, and validation loss rises afterwards by up to 0.455 (width) and 0.627 (depth). The smallest models barely overfit but under-fit instead. The train–validation gap at epoch 20 is 9.79 points for the narrowest model against 22.06 for the widest and 22.63 for the deepest.
+
+![Training and validation loss by width](outputs/plots/ex4/fig_curves_width.png)
+![Training and validation loss by depth](outputs/plots/ex4/fig_curves_depth.png)
+
+### Three machines against one
+
+| Run | Team runs (three laptops) | One machine | Difference |
+|---|---|---|---|
+| 16→32 | 69.16% | 68.62% | −0.54 |
+| 32→64 | 70.52% | 71.84% | +1.32 |
+| 64→128 | 71.84% | 71.76% | −0.08 |
+| 32 | 65.50% | 65.50% | 0.00 |
+| 32→64→128 | 75.48% | 74.72% | −0.76 |
+
+On the mixed-machine runs, width looked like a steady climb (69.16 → 70.52 → 71.84). On one machine the base model moved up by 1.32 points and the climb flattened out. This is why the final analysis uses only the one-machine runs.
+
+### From the notebook
+
+![Exercise 4: parameters, multiply-adds and receptive field](docs/images/nb_ex4_complexity.png)
+![Exercise 4: loading the five same-machine runs](docs/images/nb_ex4_runs.png)
+![Exercise 4: results for all six variations](docs/images/nb_ex4_summary.png)
+![Exercise 4: team runs against one machine](docs/images/nb_ex4_machines.png)
+
+### Files
+
+- Code: `src/model.py` (`CNNFlex`), `src/ex4_plots.py`, `src/experiments.py` (tag argument)
+- Runs: `notebooks/scratch/D_ex4_runs.ipynb` (same machine); `A_ex4.ipynb`, `B_ex4.ipynb`, `C_ex4.ipynb` (first runs)
+- `outputs/metrics/ex4_same/`: histories and `summary.json` for the five one-machine runs used in the report
+- `outputs/metrics/ex4/`: the team's first runs on three machines
+- `outputs/plots/ex4/fig_*.png` (files without the `fig_` prefix are from the first runs)
+- `outputs/checkpoints/ex4_same_*.pt`
