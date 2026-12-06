@@ -470,3 +470,102 @@ On the mixed-machine runs, width looked like a steady climb (69.16 → 70.52 →
 - `outputs/metrics/ex4/`: the team's first runs on three machines
 - `outputs/plots/ex4/fig_*.png` (files without the `fig_` prefix are from the first runs)
 - `outputs/checkpoints/ex4_same_*.pt`
+
+---
+
+## 11. Comparison across the exercises
+
+- **Inductive bias beat parameter count.** Swapping the 1.7-million-parameter MLP for a 60,362-parameter CNN raised test accuracy from 52.14% to 71.07%, the largest single gain in the project.
+- **Regularisation added about four points for free.** Dropout and augmentation each lifted test accuracy by roughly four points without a single extra parameter, at 17–22 s per epoch.
+- **Depth, not width.** A third conv layer added a similar amount on validation; extra filters did not.
+- **Overfitting followed every increase in capacity.** In every exercise the larger or less constrained models fitted the training set faster and overfitted sooner, so keeping the lowest-validation-loss checkpoint mattered throughout.
+
+---
+
+## 12. Reproducibility: the problems we hit and how we fixed them
+
+| Problem | What we saw | What we did |
+|---|---|---|
+| **Hardware noise** | The same code, data and seed gave validation accuracy up to 1.3 points apart on different laptops. | All final models of Exercises 3 and 4 were retrained on one machine. There, the Exercise 3 baseline reproduced our same-machine Exercise 2 retrain bit for bit, and the Exercise 4 base model reproduced the Exercise 3 baseline exactly. |
+| **A misleading width trend** | Mixed-machine runs suggested width helped steadily. | The one-machine re-run showed width levels off; the report and notebook use only the one-machine runs and explain the difference. |
+| **Touching the test set twice** | Easy to do by accident when re-running cells. | `evaluate_final` in `src/experiments.py` refuses a second test evaluation of the same model unless overwriting is explicitly requested. |
+| **Wrong checkpoint or stale results** | A notebook could load weights or results that do not match the reported run. | The Exercise 1 and 2 notebooks re-score the loaded checkpoint on validation and check it against the recorded best epoch before testing; the Exercise 3 and 4 notebooks check the saved results against the training histories before using them. |
+| **Settings drifting between exercises** | Hand-copied hyper-parameters can differ. | Exercises 2–4 read their settings straight from the Exercise 1 and 2 histories. |
+| **Blocked dataset download** | The automatic CIFAR-10 download can be blocked on some networks. | The notebooks use a local copy in `data/raw/` if one is present, so the tarball can be placed there by hand. |
+| **Will it run for the marker?** | Notebooks that only work on the author's laptop. | Before submission every notebook was run from a fresh clone, with and without checkpoints, and the regenerated metrics files were compared with the committed ones. |
+
+Retraining on a different machine is expected to give slightly different numbers. A test run of Exercise 1 on another CPU picked epoch 4 instead of 5, and a fresh Exercise 2 retrain gave 70.49% overall but per-class accuracies up to 12 points apart, which is why only large per-class effects are interpreted.
+
+---
+
+## 13. Tests and CI
+
+The plotting helpers have unit tests (19 in total, in `tests/`), and model and data code was tested in the members' scratch notebooks and modules (shapes, parameter counts, gradients, memorising a small batch, the split reproducing exactly).
+
+```
+pip install pytest ruff
+ruff check .
+python -m pytest tests -q
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs a syntax check, `ruff check .` and `pytest` on every push and pull request to `dev` and `main`.
+
+---
+
+## 14. Every pull request
+
+All merged into `dev` through the team template, each with a named review partner and checked by CI.
+
+| PR | Date | Exercise | Owner | What it did |
+|---|---|---|---|---|
+| #1 | 8 Nov | Set-up | Oshada | CI quality workflow, PR template, folder structure |
+| #3 | 10 Nov | Ex 1 | Vihangi | CIFAR-10 data pipeline and seeded split |
+| #4 | 11 Nov | Ex 1 | Oshada | Three-layer MLP |
+| #5 | 12 Nov | Ex 1 | Asila | Training loop and official MLP run |
+| #6 | 17 Nov | Ex 1 | Senuka | Exercise 1 notebook and single test evaluation |
+| #7 | 21 Nov | Ex 2 | Vihangi | CNN model with tests |
+| #8 | 22 Nov | Ex 2 | Oshada | Filter and feature-map visualisation |
+| #9 | 22 Nov | Ex 2 | Asila | Official CNN run and comparison plots |
+| #10 | 23 Nov | Ex 2 | Senuka | Exercise 2 notebook and test evaluation |
+| #11 | 23 Nov | Ex 2 | Asila | README Exercise 2 section and `requirements.txt` |
+| #12 | 23 Nov | Ex 3 | Asila | Shared data loaders and `CNNDropout` |
+| #13 | 24 Nov | Ex 3 | Vihangi | Data augmentation module and selection runs |
+| #14 | 24 Nov | Ex 3 | Senuka | Shared runner, final runs, single test evaluation |
+| #15 | 27 Nov | Ex 3 | Oshada | Exercise 3 plots, notebook and tests |
+| #16 | 27 Nov | Ex 4 | Vihangi | Runner tag argument |
+| #17 | 27 Nov | Ex 4 | Asila | `CNNFlex` and depth runs |
+| #18 | 27 Nov | Ex 4 | Vihangi | Base run and `summary.json` |
+| #19 | 28 Nov | Ex 4 | Asila | Depth analysis |
+| #20 | 29 Nov | Ex 4 | Vihangi | Training curves and complexity table |
+| #21 | 29 Nov | Ex 4 | Oshada | Width runs |
+| #22 | 29 Nov | Ex 4 | Vihangi | All five runs in `summary.json` |
+| #23 | 2 Dec | Ex 4 | Senuka | Plots, same-machine runs and final notebook |
+| #24 | 3 Dec | Docs | Senuka | README sections for Exercises 1, 3 and 4 |
+
+---
+
+## 15. Submission, report and AI declaration
+
+- **Code:** this repository is submitted as a ZIP containing the four exercise notebooks with their outputs, `src/`, `tests/`, `outputs/` (metrics, plots and checkpoints), `requirements.txt` and this README. CIFAR-10 is left out and downloads on first run.
+- **Report:** the written experimental report (PDF, at most 3,000 words in the main body) is submitted alongside it. It opens with the Individual Contributions section and ends with references and the signed Generative AI declaration.
+- **Generative AI:** Assessment 1 is classed as Assisted Work. AI assistance was used as permitted and is declared in Appendix A of the report, signed by each member.
+
+---
+
+## 16. References
+
+- Goodfellow, I., Bengio, Y. and Courville, A. (2016) *Deep learning*. MIT Press.
+- Kingma, D.P. and Ba, J. (2015) 'Adam: a method for stochastic optimization', *ICLR 2015*.
+- Krizhevsky, A. (2009) *Learning multiple layers of features from tiny images*. Technical report, University of Toronto.
+- LeCun, Y., Bottou, L., Bengio, Y. and Haffner, P. (1998) 'Gradient-based learning applied to document recognition', *Proceedings of the IEEE*, 86(11), pp. 2278–2324.
+- Nair, V. and Hinton, G.E. (2010) 'Rectified linear units improve restricted Boltzmann machines', *ICML 2010*, pp. 807–814.
+- Paszke, A. et al. (2019) 'PyTorch: an imperative style, high-performance deep learning library', *NeurIPS 32*, pp. 8024–8035.
+- Prechelt, L. (1998) 'Early stopping – but when?', in *Neural networks: tricks of the trade*. Springer, pp. 55–69.
+- Shorten, C. and Khoshgoftaar, T.M. (2019) 'A survey on image data augmentation for deep learning', *Journal of Big Data*, 6, article 60.
+- Simonyan, K. and Zisserman, A. (2015) 'Very deep convolutional networks for large-scale image recognition', *ICLR 2015*.
+- Srivastava, N. et al. (2014) 'Dropout: a simple way to prevent neural networks from overfitting', *JMLR*, 15(56), pp. 1929–1958.
+- Zeiler, M.D. and Fergus, R. (2014) 'Visualizing and understanding convolutional networks', *ECCV 2014*, pp. 818–833.
+
+---
+
+*Group Model-V · PUSL3123 AI and Machine Learning · December 2026*
