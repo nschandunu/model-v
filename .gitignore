@@ -1,0 +1,20 @@
+# Datasets (downloaded by code, ~170 MB) - keep only the folder READMEs
+data/raw/*
+data/processed/*
+!data/raw/README.md
+!data/processed/README.md
+
+# Python / Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+# Model weights (large binary files) - share through Google Drive, never Git
+*.pt
+outputs/checkpoints/*
+!outputs/checkpoints/README.md
+
+.DS_Store
+
+# Claude-generated outputs
+Claude outputs/
